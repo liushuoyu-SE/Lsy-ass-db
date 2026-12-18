@@ -1,0 +1,68 @@
+erDiagram
+    T_CLASS ||--o{ T_STUDENT : "包含"
+    T_STUDENT ||--o{ T_ENROLLMENT : "选课"
+    T_COURSE_OFFERING ||--o{ T_ENROLLMENT : "被选修"
+    T_COURSE ||--o{ T_COURSE_OFFERING : "开设为"
+    T_TEACHER ||--o{ T_COURSE_OFFERING : "任课"
+    T_COURSE ||--o{ T_PREREQUISITE : "作为后继课"
+    T_COURSE ||--o{ T_PREREQUISITE : "作为先修课"
+
+    T_CLASS {
+        int class_id PK "班级编号"
+        varchar class_name "班级名称"
+        varchar major "专业"
+        smallint grade "入学年级"
+        varchar advisor "班主任"
+    }
+    T_STUDENT {
+        char student_id PK "学号"
+        varchar s_name "姓名"
+        enum gender "性别"
+        date birth_date "出生日期"
+        int class_id FK "所属班级"
+        varchar phone "联系电话"
+        varchar password_hash "口令摘要"
+        enum s_status "学籍状态"
+    }
+    T_TEACHER {
+        char teacher_id PK "教师工号"
+        varchar t_name "姓名"
+        enum title "职称"
+        varchar dept "院系"
+        varchar password_hash "口令摘要"
+    }
+    T_ADMIN {
+        int admin_id PK "管理员编号"
+        varchar a_name "姓名"
+        varchar account "登录账号"
+        varchar password_hash "口令摘要"
+    }
+    T_COURSE {
+        char course_id PK "课程编号"
+        varchar course_name "课程名称"
+        tinyint credit "学分"
+        enum course_type "必修或选修"
+        smallint hours "总学时"
+    }
+    T_PREREQUISITE {
+        char course_id PK "后继课程(兼外键)"
+        char prereq_course_id FK "先修课程"
+    }
+    T_COURSE_OFFERING {
+        int offering_id PK "教学班编号"
+        char course_id FK "课程"
+        char teacher_id FK "任课教师"
+        char term "学期"
+        smallint capacity "容量"
+        smallint enrolled_count "已选人数"
+        varchar classroom "地点"
+        varchar schedule "时间"
+    }
+    T_ENROLLMENT {
+        bigint enrollment_id PK "选课流水号"
+        int offering_id FK "教学班"
+        char student_id FK "学生"
+        datetime enroll_time "选课时间"
+        decimal grade "成绩"
+        enum grade_status "成绩状态"
+    }
