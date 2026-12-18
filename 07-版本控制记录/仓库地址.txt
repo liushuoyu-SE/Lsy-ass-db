@@ -1,4 +1,7 @@
 仓库地址：https://github.com/liushuoyu-SE/Lsy-ass-db
 提交历史：https://github.com/liushuoyu-SE/Lsy-ass-db/commits/main
-
-截至 2026-12-18 核对（不含本次提交）：共 22 次提交，Liushuoyu-SE（丙）10 次、ylzh14（甲）10 次、Liuyuhao-hub123（乙·刘钰昊）2 次。
+全组共用一个仓库，三名成员各自用自己的 GitHub 账号提交（截至 2026-12-18）：
+- 甲 张子豪（GitHub: ylzh14）：数据库设计与脚本、后端接口实现
+- 乙 刘钰昊（GitHub: Liuyuhao-hub123）：设计报告、测试报告、AI 使用记录汇总表、答辩 PPT、版本控制记录
+- 丙 刘朔宇（GitHub: Liushuoyu-SE）：前端页面、系统测试、仓库维护与工程文档
+各人提交次数以提交历史页为准，全组提交历史截图见同目录“Git提交记录-全组.png”。
