@@ -1,0 +1,2834 @@
+{
+  "info": {
+    "name": "课题四 学生学业与选课管理系统 API 测试集合",
+    "description": "覆盖认证/元数据、管理员基础数据 CRUD、学生选课/退选、教师成绩录入、成绩单/排名/预警与 CSV 导出。按文件夹顺序执行可完整跑通并自动恢复数据库基线（唯一写入为教学班6选课→退选、成绩 91.5→92.0 恢复，以及临时数据创建→删除）。\n\n使用前请确保：FastAPI 服务运行在 http://127.0.0.1:8000，数据库为基线数据且已执行 init_demo_passwords.py。当前环境可安装 Newman：npm i -g newman；随后执行 newman run 课题四-丙-API.postman_collection.json。",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01 基础与认证",
+      "item": [
+        {
+          "name": "健康检查",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "health"
+              ]
+            },
+            "description": "无需登录；检查服务与 MySQL 8 连接状态"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"业务码 code=0\", function () { pm.expect(pm.response.json().code).to.eql(0); });",
+                  "pm.test(\"服务状态 up\", function () { pm.expect(pm.response.json().data.status).to.eql(\"up\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "登录-管理员 admin",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "使用演示账号 admin 登录，成功后自动写入集合变量 adminToken",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"account\": \"admin\",\n  \"password\": \"Demo@1234\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"业务码 code=0\", function () { pm.expect(pm.response.json().code).to.eql(0); });",
+                  "const j = pm.response.json();",
+                  "pm.test(\"返回 token\", function () { pm.expect(j.data.token).to.be.a(\"string\").and.not.empty; });",
+                  "pm.collectionVariables.set(\"adminToken\", j.data.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "登录-教师 T0000001 郗老师",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "使用演示账号 T0000001 登录，成功后自动写入集合变量 teacherToken",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"account\": \"T0000001\",\n  \"password\": \"Demo@1234\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"业务码 code=0\", function () { pm.expect(pm.response.json().code).to.eql(0); });",
+                  "const j = pm.response.json();",
+                  "pm.test(\"返回 token\", function () { pm.expect(j.data.token).to.be.a(\"string\").and.not.empty; });",
+                  "pm.collectionVariables.set(\"teacherToken\", j.data.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "登录-教师 T0000002 李老师",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "用于 03 文件夹中成绩修改与恢复",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"account\": \"T0000002\",\n  \"password\": \"Demo@1234\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"业务码 code=0\", function () { pm.expect(pm.response.json().code).to.eql(0); });",
+                  "const j = pm.response.json();",
+                  "pm.test(\"返回 token\", function () { pm.expect(j.data.token).to.be.a(\"string\").and.not.empty; });",
+                  "pm.collectionVariables.set(\"teacher2Token\", j.data.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "登录-学生 20241104005 孙磊",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "使用演示账号 20241104005 登录，成功后自动写入集合变量 studentToken",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"account\": \"20241104005\",\n  \"password\": \"Demo@1234\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"业务码 code=0\", function () { pm.expect(pm.response.json().code).to.eql(0); });",
+                  "const j = pm.response.json();",
+                  "pm.test(\"返回 token\", function () { pm.expect(j.data.token).to.be.a(\"string\").and.not.empty; });",
+                  "pm.collectionVariables.set(\"studentToken\", j.data.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "当前用户信息-管理员",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "me"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"业务码 code=0\", function () { pm.expect(pm.response.json().code).to.eql(0); });",
+                  "pm.test(\"角色 admin\", function () { pm.expect(pm.response.json().data.role).to.eql(\"admin\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "当前用户信息-教师",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacherToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "me"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"业务码 code=0\", function () { pm.expect(pm.response.json().code).to.eql(0); });",
+                  "pm.test(\"角色 teacher\", function () { pm.expect(pm.response.json().data.role).to.eql(\"teacher\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "当前用户信息-学生",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "me"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"业务码 code=0\", function () { pm.expect(pm.response.json().code).to.eql(0); });",
+                  "pm.test(\"角色 student\", function () { pm.expect(pm.response.json().data.role).to.eql(\"student\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "元数据（学期/枚举）",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/meta",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "meta"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"业务码 code=0\", function () { pm.expect(pm.response.json().code).to.eql(0); });",
+                  "pm.test(\"包含当前学期\", function () { pm.expect(pm.response.json().data.current_term).to.be.a(\"string\"); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 查询类接口（只读）",
+      "item": [
+        {
+          "name": "管理首页统计",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/overview",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "overview"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"业务码 code=0\", function () { pm.expect(pm.response.json().code).to.eql(0); });",
+                  "const c = pm.response.json().data.counts;",
+                  "pm.test(\"统计字段齐全\", function () { [\"student_count\",\"teacher_count\",\"course_count\",\"class_count\",\"offering_count\",\"enrollment_count\",\"warning_count\"].forEach(k => pm.expect(c).to.have.property(k)); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "班级多条件查询（关键字=软件）",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/classes?keyword=%E8%BD%AF%E4%BB%B6",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "classes"
+              ],
+              "query": [
+                {
+                  "key": "keyword",
+                  "value": "软件"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"业务码 code=0\", function () { pm.expect(pm.response.json().code).to.eql(0); });",
+                  "pm.test(\"至少返回 2 个班级\", function () { pm.expect(pm.response.json().data.length).to.be.at.least(2); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "学生多条件查询（班级=1 在读）",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/students?class_id=1&s_status=%E5%9C%A8%E8%AF%BB",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "students"
+              ],
+              "query": [
+                {
+                  "key": "class_id",
+                  "value": "1"
+                },
+                {
+                  "key": "s_status",
+                  "value": "在读"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"业务码 code=0\", function () { pm.expect(pm.response.json().code).to.eql(0); });",
+                  "pm.test(\"返回该班在读学生\", function () { pm.expect(pm.response.json().data.length).to.be.at.least(1); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "教师多条件查询（职称=副教授）",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/teachers?title=%E5%89%AF%E6%95%99%E6%8E%88",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "teachers"
+              ],
+              "query": [
+                {
+                  "key": "title",
+                  "value": "副教授"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"业务码 code=0\", function () { pm.expect(pm.response.json().code).to.eql(0); });",
+                  "pm.test(\"至少返回 1 名教师\", function () { pm.expect(pm.response.json().data.length).to.be.at.least(1); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "课程多条件查询（类型=必修）",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/courses?course_type=%E5%BF%85%E4%BF%AE",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "courses"
+              ],
+              "query": [
+                {
+                  "key": "course_type",
+                  "value": "必修"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"业务码 code=0\", function () { pm.expect(pm.response.json().code).to.eql(0); });",
+                  "pm.test(\"至少返回 1 门课程\", function () { pm.expect(pm.response.json().data.length).to.be.at.least(1); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "查询先修关系（CS1002）",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/prerequisites?course_id=CS1002",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "prerequisites"
+              ],
+              "query": [
+                {
+                  "key": "course_id",
+                  "value": "CS1002"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"业务码 code=0\", function () { pm.expect(pm.response.json().code).to.eql(0); });",
+                  "pm.test(\"数据结构有先修课 CS1001\", function () { const d = pm.response.json().data; pm.expect(d.length).to.be.at.least(1); pm.expect(d[0].prereq_course_id).to.eql(\"CS1001\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "教学班多条件查询（2026春）",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/offerings?term=2026%E6%98%A5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "offerings"
+              ],
+              "query": [
+                {
+                  "key": "term",
+                  "value": "2026春"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"业务码 code=0\", function () { pm.expect(pm.response.json().code).to.eql(0); });",
+                  "pm.test(\"返回 2026春 教学班\", function () { pm.expect(pm.response.json().data.length).to.be.at.least(1); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "查询学生成绩单（管理员按学号）",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reports/transcripts?student_id=20241104001&term=2025%E7%A7%8B",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reports",
+                "transcripts"
+              ],
+              "query": [
+                {
+                  "key": "student_id",
+                  "value": "20241104001"
+                },
+                {
+                  "key": "term",
+                  "value": "2025秋"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"业务码 code=0\", function () { pm.expect(pm.response.json().code).to.eql(0); });",
+                  "pm.test(\"返回张伟 2025秋 成绩单\", function () { pm.expect(pm.response.json().data.length).to.be.at.least(1); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "班级成绩汇总（2025秋 CS1001）",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reports/class-summary?term=2025%E7%A7%8B&course_id=CS1001",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reports",
+                "class-summary"
+              ],
+              "query": [
+                {
+                  "key": "term",
+                  "value": "2025秋"
+                },
+                {
+                  "key": "course_id",
+                  "value": "CS1001"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"业务码 code=0\", function () { pm.expect(pm.response.json().code).to.eql(0); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "导出班级成绩汇总 CSV",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reports/class-summary/export?term=2025%E7%A7%8B&course_id=CS1001",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reports",
+                "class-summary",
+                "export"
+              ],
+              "query": [
+                {
+                  "key": "term",
+                  "value": "2025秋"
+                },
+                {
+                  "key": "course_id",
+                  "value": "CS1001"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"返回 CSV 内容类型\", function () { pm.expect(pm.response.headers.get(\"content-type\") || \"\").to.include(\"csv\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "课程排名（2025秋 CS1001）",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reports/ranking?term=2025%E7%A7%8B&course_id=CS1001",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reports",
+                "ranking"
+              ],
+              "query": [
+                {
+                  "key": "term",
+                  "value": "2025秋"
+                },
+                {
+                  "key": "course_id",
+                  "value": "CS1001"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"业务码 code=0\", function () { pm.expect(pm.response.json().code).to.eql(0); });",
+                  "pm.test(\"排名含记录\", function () { pm.expect(pm.response.json().data.length).to.be.at.least(1); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "学业预警名单",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reports/warnings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reports",
+                "warnings"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"业务码 code=0\", function () { pm.expect(pm.response.json().code).to.eql(0); });",
+                  "pm.test(\"基线包含王五预警\", function () { const d = pm.response.json().data; pm.expect(d.some(x => x.student_id === \"20241104003\")).to.eql(true); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "导出学业预警名单 CSV",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reports/warnings/export",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reports",
+                "warnings",
+                "export"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"返回 CSV 内容类型\", function () { pm.expect(pm.response.headers.get(\"content-type\") || \"\").to.include(\"csv\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "学生-可选教学班（2026春）",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/student/offerings?term=2026%E6%98%A5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "student",
+                "offerings"
+              ],
+              "query": [
+                {
+                  "key": "term",
+                  "value": "2026春"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"业务码 code=0\", function () { pm.expect(pm.response.json().code).to.eql(0); });",
+                  "pm.test(\"返回教学班列表\", function () { pm.expect(pm.response.json().data.length).to.be.at.least(1); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "学生-我的选课记录",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/student/enrollments?term=2025%E7%A7%8B",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "student",
+                "enrollments"
+              ],
+              "query": [
+                {
+                  "key": "term",
+                  "value": "2025秋"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"业务码 code=0\", function () { pm.expect(pm.response.json().code).to.eql(0); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "学生-我的成绩单",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/student/transcript",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "student",
+                "transcript"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"业务码 code=0\", function () { pm.expect(pm.response.json().code).to.eql(0); });",
+                  "pm.test(\"孙磊成绩单非空\", function () { pm.expect(pm.response.json().data.length).to.be.at.least(1); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "学生-导出个人成绩单 CSV",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/student/transcript/export",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "student",
+                "transcript",
+                "export"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"返回 CSV 内容类型\", function () { pm.expect(pm.response.headers.get(\"content-type\") || \"\").to.include(\"csv\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "学生-我的课程排名",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/student/ranking?term=2025%E7%A7%8B",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "student",
+                "ranking"
+              ],
+              "query": [
+                {
+                  "key": "term",
+                  "value": "2025秋"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"业务码 code=0\", function () { pm.expect(pm.response.json().code).to.eql(0); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "学生-我的学业预警状态",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/student/warning",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "student",
+                "warning"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"业务码 code=0\", function () { pm.expect(pm.response.json().code).to.eql(0); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "教师-我的教学班",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacherToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/teacher/offerings?term=2026%E6%98%A5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "teacher",
+                "offerings"
+              ],
+              "query": [
+                {
+                  "key": "term",
+                  "value": "2026春"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"业务码 code=0\", function () { pm.expect(pm.response.json().code).to.eql(0); });",
+                  "pm.test(\"郗老师有教学班\", function () { pm.expect(pm.response.json().data.length).to.be.at.least(1); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "教师-教学班名单（教学班 6）",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacherToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/teacher/offerings/6/roster",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "teacher",
+                "offerings",
+                "6",
+                "roster"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"业务码 code=0\", function () { pm.expect(pm.response.json().code).to.eql(0); });",
+                  "pm.test(\"名单包含张伟/赵敏\", function () { const d = pm.response.json().data; const ids = (d.students || d).map(x => x.student_id); pm.expect(ids).to.include(\"20241104001\"); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 业务流程接口（执行后自动恢复基线）",
+      "item": [
+        {
+          "name": "学生选课（孙磊→数据库原理 教学班6）",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/student/enroll",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "student",
+                "enroll"
+              ]
+            },
+            "description": "基线中孙磊未选教学班 6；选课后会立即退选恢复。",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"offering_id\": 6\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"业务码 code=0\", function () { pm.expect(pm.response.json().code).to.eql(0); });",
+                  "pm.test(\"返回选课成功提示\", function () { pm.expect(pm.response.json().message).to.include(\"选课成功\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "学生退选（孙磊→教学班6）",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/student/drop",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "student",
+                "drop"
+              ]
+            },
+            "description": "恢复为基线：孙磊不选教学班 6。",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"offering_id\": 6\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"业务码 code=0\", function () { pm.expect(pm.response.json().code).to.eql(0); });",
+                  "pm.test(\"返回退选成功提示\", function () { pm.expect(pm.response.json().message).to.include(\"退选成功\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "教师录入成绩-E301 校验失败（120 分）",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacherToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/teacher/grades",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "teacher",
+                "grades"
+              ]
+            },
+            "description": "故意传入 120 分，预期由存储过程/触发器返回 E301，数据库不变。",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"offering_id\": 6,\n  \"student_id\": \"20241104001\",\n  \"grade\": 120,\n  \"status\": \"正常\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", function () { pm.response.to.have.status(409); });",
+                  "pm.test(\"错误码 E301\", function () { pm.expect(pm.response.json().code).to.eql(\"E301\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "教师修改成绩成功（李老师：张伟 92→91.5）",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacher2Token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/teacher/grades",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "teacher",
+                "grades"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"offering_id\": 1,\n  \"student_id\": \"20241104001\",\n  \"grade\": 91.5,\n  \"status\": \"正常\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"业务码 code=0\", function () { pm.expect(pm.response.json().code).to.eql(0); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "教师恢复成绩（李老师：张伟 91.5→92.0）",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{teacher2Token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/teacher/grades",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "teacher",
+                "grades"
+              ]
+            },
+            "description": "把基线成绩恢复为 92.0，保证集合一跑完数据库不变。",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"offering_id\": 1,\n  \"student_id\": \"20241104001\",\n  \"grade\": 92.0,\n  \"status\": \"正常\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"业务码 code=0\", function () { pm.expect(pm.response.json().code).to.eql(0); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04 管理员 CRUD 临时数据流程（结束自动清理）",
+      "item": [
+        {
+          "name": "新增临时班级",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/classes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "classes"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"class_name\": \"接口测试临时班2601\",\n  \"major\": \"软件工程\",\n  \"grade\": 2026,\n  \"advisor\": \"测试辅导员\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"业务码 code=0\", function () { pm.expect(pm.response.json().code).to.eql(0); });",
+                  "const d = pm.response.json().data;",
+                  "pm.collectionVariables.set(\"tempClassId\", d.class_id);",
+                  "pm.test(\"返回 class_id\", function () { pm.expect(d.class_id).to.be.a(\"number\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "修改临时班级",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/classes/{{tempClassId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "classes",
+                "{{tempClassId}}"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"class_name\": \"接口测试临时班2601\",\n  \"major\": \"软件工程\",\n  \"grade\": 2026,\n  \"advisor\": \"测试辅导员（已修改）\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"业务码 code=0\", function () { pm.expect(pm.response.json().code).to.eql(0); });",
+                  "pm.test(\"顾问已修改\", function () { pm.expect(pm.response.json().data.advisor).to.include(\"已修改\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "新增临时学生 20241104999",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/students",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "students"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"student_id\": \"20241104999\",\n  \"s_name\": \"接口测试生\",\n  \"gender\": \"男\",\n  \"birth_date\": \"2007-01-01\",\n  \"class_id\": {{tempClassId}},\n  \"phone\": \"13800009999\",\n  \"s_status\": \"在读\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"业务码 code=0\", function () { pm.expect(pm.response.json().code).to.eql(0); });",
+                  "pm.test(\"学号正确\", function () { pm.expect(pm.response.json().data.student_id).to.eql(\"20241104999\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "修改临时学生",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/students/20241104999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "students",
+                "20241104999"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"s_name\": \"接口测试生（已修改）\",\n  \"gender\": \"男\",\n  \"birth_date\": \"2007-01-01\",\n  \"class_id\": {{tempClassId}},\n  \"phone\": \"13800008888\",\n  \"s_status\": \"在读\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"业务码 code=0\", function () { pm.expect(pm.response.json().code).to.eql(0); });",
+                  "pm.test(\"姓名已修改\", function () { pm.expect(pm.response.json().data.s_name).to.include(\"已修改\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "重置临时学生密码",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/students/20241104999/reset-password",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "students",
+                "20241104999",
+                "reset-password"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"业务码 code=0\", function () { pm.expect(pm.response.json().code).to.eql(0); });",
+                  "pm.test(\"重置成功提示\", function () { pm.expect(pm.response.json().message).to.include(\"重置\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "新增临时教师 T0000099",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/teachers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "teachers"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"teacher_id\": \"T0000099\",\n  \"t_name\": \"接口测试师\",\n  \"title\": \"讲师\",\n  \"dept\": \"计算机学院\",\n  \"password\": \"Demo@1234\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"业务码 code=0\", function () { pm.expect(pm.response.json().code).to.eql(0); });",
+                  "pm.test(\"工号正确\", function () { pm.expect(pm.response.json().data.teacher_id).to.eql(\"T0000099\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "修改临时教师",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/teachers/T0000099",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "teachers",
+                "T0000099"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"t_name\": \"接口测试师（已修改）\",\n  \"title\": \"副教授\",\n  \"dept\": \"计算机学院\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"业务码 code=0\", function () { pm.expect(pm.response.json().code).to.eql(0); });",
+                  "pm.test(\"职称已修改\", function () { pm.expect(pm.response.json().data.title).to.eql(\"副教授\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "重置临时教师密码",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/teachers/T0000099/reset-password",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "teachers",
+                "T0000099",
+                "reset-password"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"业务码 code=0\", function () { pm.expect(pm.response.json().code).to.eql(0); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "新增临时课程 CS9999",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/courses",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "courses"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"course_id\": \"CS9999\",\n  \"course_name\": \"接口测试课程\",\n  \"credit\": 3,\n  \"course_type\": \"选修\",\n  \"hours\": 32\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"业务码 code=0\", function () { pm.expect(pm.response.json().code).to.eql(0); });",
+                  "pm.test(\"课程创建成功\", function () { pm.expect(pm.response.json().data.course_id).to.eql(\"CS9999\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "修改临时课程",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/courses/CS9999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "courses",
+                "CS9999"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"course_name\": \"接口测试课程（已修改）\",\n  \"credit\": 3,\n  \"course_type\": \"选修\",\n  \"hours\": 36\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"业务码 code=0\", function () { pm.expect(pm.response.json().code).to.eql(0); });",
+                  "pm.test(\"学时已修改\", function () { pm.expect(pm.response.json().data.hours).to.eql(36); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "新增临时教学班",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/offerings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "offerings"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"course_id\": \"CS9999\",\n  \"teacher_id\": \"T0000099\",\n  \"term\": \"2026春\",\n  \"capacity\": 2,\n  \"classroom\": \"主楼509\",\n  \"schedule\": \"周一1-2节\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"业务码 code=0\", function () { pm.expect(pm.response.json().code).to.eql(0); });",
+                  "const d = pm.response.json().data;",
+                  "pm.collectionVariables.set(\"tempOfferingId\", d.offering_id);",
+                  "pm.test(\"返回 offering_id\", function () { pm.expect(d.offering_id).to.be.a(\"number\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "修改临时教学班（容量 2→3）",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/offerings/{{tempOfferingId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "offerings",
+                "{{tempOfferingId}}"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"course_id\": \"CS9999\",\n  \"teacher_id\": \"T0000099\",\n  \"term\": \"2026春\",\n  \"capacity\": 3,\n  \"classroom\": \"主楼510\",\n  \"schedule\": \"周二3-4节\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"业务码 code=0\", function () { pm.expect(pm.response.json().code).to.eql(0); });",
+                  "pm.test(\"容量已改为 3\", function () { pm.expect(pm.response.json().data.capacity).to.eql(3); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "临时学生登录 20241104999",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "使用演示账号 20241104999 登录，成功后自动写入集合变量 tempStudentToken",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"account\": \"20241104999\",\n  \"password\": \"Demo@1234\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"业务码 code=0\", function () { pm.expect(pm.response.json().code).to.eql(0); });",
+                  "const j = pm.response.json();",
+                  "pm.test(\"返回 token\", function () { pm.expect(j.data.token).to.be.a(\"string\").and.not.empty; });",
+                  "pm.collectionVariables.set(\"tempStudentToken\", j.data.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "临时学生查看可选教学班",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tempStudentToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/student/offerings?term=2026%E6%98%A5&keyword=%E6%8E%A5%E5%8F%A3%E6%B5%8B%E8%AF%95",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "student",
+                "offerings"
+              ],
+              "query": [
+                {
+                  "key": "term",
+                  "value": "2026春"
+                },
+                {
+                  "key": "keyword",
+                  "value": "接口测试"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"业务码 code=0\", function () { pm.expect(pm.response.json().code).to.eql(0); });",
+                  "const d = pm.response.json().data;",
+                  "pm.test(\"能看到临时教学班\", function () { pm.expect(d.some(x => x.course_id === \"CS9999\")).to.eql(true); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "临时学生选课临时教学班",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tempStudentToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/student/enroll",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "student",
+                "enroll"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"offering_id\": {{tempOfferingId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"业务码 code=0\", function () { pm.expect(pm.response.json().code).to.eql(0); });",
+                  "pm.test(\"选课成功\", function () { pm.expect(pm.response.json().message).to.include(\"选课成功\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "临时教师登录 T0000099",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "使用演示账号 T0000099 登录，成功后自动写入集合变量 tempTeacherToken",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"account\": \"T0000099\",\n  \"password\": \"Demo@1234\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"业务码 code=0\", function () { pm.expect(pm.response.json().code).to.eql(0); });",
+                  "const j = pm.response.json();",
+                  "pm.test(\"返回 token\", function () { pm.expect(j.data.token).to.be.a(\"string\").and.not.empty; });",
+                  "pm.collectionVariables.set(\"tempTeacherToken\", j.data.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "临时教师查看我的教学班",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tempTeacherToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/teacher/offerings?term=2026%E6%98%A5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "teacher",
+                "offerings"
+              ],
+              "query": [
+                {
+                  "key": "term",
+                  "value": "2026春"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"业务码 code=0\", function () { pm.expect(pm.response.json().code).to.eql(0); });",
+                  "pm.test(\"能看到临时教学班\", function () { pm.expect(pm.response.json().data.length).to.be.at.least(1); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "临时教师查看教学班名单",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tempTeacherToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/teacher/offerings/{{tempOfferingId}}/roster",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "teacher",
+                "offerings",
+                "{{tempOfferingId}}",
+                "roster"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"业务码 code=0\", function () { pm.expect(pm.response.json().code).to.eql(0); });",
+                  "const d = pm.response.json().data; const rows = d.students || d; pm.test(\"名单含临时学生\", function () { pm.expect(rows.some(x => x.student_id === \"20241104999\")).to.eql(true); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "临时学生退选（清理选课）",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tempStudentToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/student/drop",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "student",
+                "drop"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"offering_id\": {{tempOfferingId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"业务码 code=0\", function () { pm.expect(pm.response.json().code).to.eql(0); });",
+                  "pm.test(\"退选成功\", function () { pm.expect(pm.response.json().message).to.include(\"退选成功\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "新增先修关系 CS9999←CS1001（选课校验后测试）",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/prerequisites",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "prerequisites"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"course_id\": \"CS9999\",\n  \"prereq_course_id\": \"CS1001\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"业务码 code=0\", function () { pm.expect(pm.response.json().code).to.eql(0); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "删除临时教学班",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/offerings/{{tempOfferingId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "offerings",
+                "{{tempOfferingId}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"业务码 code=0\", function () { pm.expect(pm.response.json().code).to.eql(0); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "删除先修关系",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/prerequisites?course_id=CS9999&prereq_course_id=CS1001",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "prerequisites"
+              ],
+              "query": [
+                {
+                  "key": "course_id",
+                  "value": "CS9999"
+                },
+                {
+                  "key": "prereq_course_id",
+                  "value": "CS1001"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"业务码 code=0\", function () { pm.expect(pm.response.json().code).to.eql(0); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "删除临时课程 CS9999",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/courses/CS9999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "courses",
+                "CS9999"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"业务码 code=0\", function () { pm.expect(pm.response.json().code).to.eql(0); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "删除临时教师 T0000099",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/teachers/T0000099",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "teachers",
+                "T0000099"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"业务码 code=0\", function () { pm.expect(pm.response.json().code).to.eql(0); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "删除临时学生 20241104999",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/students/20241104999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "students",
+                "20241104999"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"业务码 code=0\", function () { pm.expect(pm.response.json().code).to.eql(0); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "删除临时班级",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/classes/{{tempClassId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "classes",
+                "{{tempClassId}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"业务码 code=0\", function () { pm.expect(pm.response.json().code).to.eql(0); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8000"
+    },
+    {
+      "key": "adminToken",
+      "value": ""
+    },
+    {
+      "key": "teacherToken",
+      "value": ""
+    },
+    {
+      "key": "teacher2Token",
+      "value": ""
+    },
+    {
+      "key": "studentToken",
+      "value": ""
+    },
+    {
+      "key": "tempStudentToken",
+      "value": ""
+    },
+    {
+      "key": "tempTeacherToken",
+      "value": ""
+    },
+    {
+      "key": "tempClassId",
+      "value": ""
+    },
+    {
+      "key": "tempOfferingId",
+      "value": ""
+    }
+  ]
+}

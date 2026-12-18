@@ -1,0 +1,48 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.11, pytest-9.2.0, pluggy-1.7.0 -- /opt/python3.12/bin/python3
+cachedir: .pytest_cache
+rootdir: /home/user/Doubao/chats/38461017780781314/课设-丙-源代码与测试/01-源代码
+plugins: anyio-4.16.0, libtmux-0.62.0, platformdirs-4.14.5
+collecting ... collected 33 items
+
+tests/test_01_auth_permissions.py::test_health_and_database PASSED       [  3%]
+tests/test_01_auth_permissions.py::test_login_success_for_three_roles PASSED [  6%]
+tests/test_01_auth_permissions.py::test_login_wrong_password_or_account PASSED [  9%]
+tests/test_01_auth_permissions.py::test_login_sql_injection_is_parameterized PASSED [ 12%]
+tests/test_01_auth_permissions.py::test_missing_or_invalid_token_returns_401 PASSED [ 15%]
+tests/test_01_auth_permissions.py::test_role_permissions_isolation PASSED [ 18%]
+tests/test_01_auth_permissions.py::test_student_cannot_read_others_transcript PASSED [ 21%]
+tests/test_02_admin_crud.py::test_class_crud_and_multi_query PASSED      [ 24%]
+tests/test_02_admin_crud.py::test_student_crud_multi_query_and_referenced_delete PASSED [ 27%]
+tests/test_02_admin_crud.py::test_teacher_crud_multi_query_and_reset PASSED [ 30%]
+tests/test_02_admin_crud.py::test_course_crud_and_prerequisite_cycle_detection PASSED [ 33%]
+tests/test_02_admin_crud.py::test_offering_crud_multi_query_and_capacity_guard PASSED [ 36%]
+tests/test_02_admin_crud.py::test_admin_overview_counts PASSED           [ 39%]
+tests/test_03_enrollment_rules.py::test_enroll_and_drop_success_keeps_quota_consistent PASSED [ 42%]
+tests/test_03_enrollment_rules.py::test_enroll_e104_duplicate_course_same_term PASSED [ 45%]
+tests/test_03_enrollment_rules.py::test_enroll_e107_capacity_full PASSED [ 48%]
+tests/test_03_enrollment_rules.py::test_enroll_e105_prerequisite_not_passed PASSED [ 51%]
+tests/test_03_enrollment_rules.py::test_enroll_e102_suspended_student PASSED [ 54%]
+tests/test_03_enrollment_rules.py::test_enroll_e103_offering_not_found PASSED [ 57%]
+tests/test_03_enrollment_rules.py::test_drop_e202_graded_course_locked PASSED [ 60%]
+tests/test_03_enrollment_rules.py::test_drop_e201_no_enrollment PASSED   [ 63%]
+tests/test_03_enrollment_rules.py::test_student_offerings_view_quota_fields PASSED [ 66%]
+tests/test_04_credit_concurrency.py::test_credit_limit_e106_with_temp_courses PASSED [ 69%]
+tests/test_04_credit_concurrency.py::test_concurrent_capacity_only_one_wins PASSED [ 72%]
+tests/test_04_credit_concurrency.py::test_overview_still_clean_after_temp_tests PASSED [ 75%]
+tests/test_05_grades_reports.py::test_teacher_offerings_and_roster PASSED [ 78%]
+tests/test_05_grades_reports.py::test_grade_validation_errors PASSED     [ 81%]
+tests/test_05_grades_reports.py::test_grade_input_flow_and_restore PASSED [ 84%]
+tests/test_05_grades_reports.py::test_class_summary_view_filters PASSED  [ 87%]
+tests/test_05_grades_reports.py::test_ranking_view_and_student_own_ranking PASSED [ 90%]
+tests/test_05_grades_reports.py::test_academic_warning_view PASSED       [ 93%]
+tests/test_05_grades_reports.py::test_csv_exports PASSED                 [ 96%]
+tests/test_05_grades_reports.py::test_meta_endpoint PASSED               [100%]
+
+=============================== warnings summary ===============================
+../../../../../../../opt/python3.12/lib/python3.12/site-packages/starlette/testclient.py:37
+  /opt/python3.12/lib/python3.12/site-packages/starlette/testclient.py:37: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 33 passed, 1 warning in 3.37s =========================
