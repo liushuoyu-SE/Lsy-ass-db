@@ -1,8 +1,36 @@
+# ===== Python =====
 __pycache__/
 *.py[cod]
-.venv/
-.idea/
+*$py.class
+*.egg-info/
 .pytest_cache/
+.coverage
+htmlcov/
+
+# 虚拟环境
+.venv/
+venv/
+env/
+
+# ===== 环境变量（含数据库口令，只保留 .env.example）=====
 .env
-*.log
+.env.local
+
+# ===== IDE / 编辑器 =====
+.idea/
+.vscode/
+*.swp
+
+# ===== 操作系统 =====
+Thumbs.db
+desktop.ini
 .DS_Store
+
+# ===== 日志、临时与备份产物 =====
+*.log
+*.tmp
+*.bak
+
+# ===== 数据库导出（大文件/含数据，不入库）=====
+*.dump
+*.sql.gz
