@@ -1,0 +1,41 @@
+﻿学生学业与选课管理系统 — Git 提交记录（丙：前端/测试/Git 维护）
+仓库地址：https://github.com/liushuoyu-SE/Lsy-ass-db
+提交记录页：https://github.com/liushuoyu-SE/Lsy-ass-db/commits/main
+丙个人提交筛选：https://github.com/liushuoyu-SE/Lsy-ass-db/commits/main/?author=liushuoyu-SE
+导出时间：2026-12-18 16:01:46（以 GitHub 远程 main 分支为准）
+
+==================== 一、全组提交者统计 ====================
+    10	ylzh14 <184831986+ylzh14@users.noreply.github.com>
+     8	Liushuoyu-SE <192121603+liushuoyu-SE@users.noreply.github.com>
+
+==================== 二、丙（Liushuoyu-SE）提交明细 ====================
+72d9e8c | Liushuoyu-SE <192121603+liushuoyu-SE@users.noreply.github.com> | yyyy-MM-dd HH:mm | fix: 补充 cryptography 依赖并在初始化脚本中自检
+8a5a2f2 | Liushuoyu-SE <192121603+liushuoyu-SE@users.noreply.github.com> | yyyy-MM-dd HH:mm | docs: 添加仓库首页 README（结构、分工、快速开始与测试结论）
+1415f32 | Liushuoyu-SE <192121603+liushuoyu-SE@users.noreply.github.com> | yyyy-MM-dd HH:mm | chore: 预留乙汇总的报告与答辩材料目录
+01ded36 | Liushuoyu-SE <192121603+liushuoyu-SE@users.noreply.github.com> | yyyy-MM-dd HH:mm | docs(ai): 添加丙的 AI 使用记录表
+471c393 | Liushuoyu-SE <192121603+liushuoyu-SE@users.noreply.github.com> | yyyy-MM-dd HH:mm | test(system): 丙的测试记录、21 张截图、Postman 集合、缺陷记录与部署文档
+a417ba0 | Liushuoyu-SE <192121603+liushuoyu-SE@users.noreply.github.com> | yyyy-MM-dd HH:mm | test(server): 丙的 33 个 pytest 集成测试用例
+dd52458 | Liushuoyu-SE <192121603+liushuoyu-SE@users.noreply.github.com> | yyyy-MM-dd HH:mm | feat(web): 丙的原生 HTML/CSS/JS 单页前端（三角色 18 个页面）
+7e4fa92 | Liushuoyu-SE <192121603+liushuoyu-SE@users.noreply.github.com> | yyyy-MM-dd HH:mm | chore: 完善忽略规则，新增 Windows 一键初始化/启动脚本与运行教程
+
+
+==================== 三、全组完整提交历史（新→旧） ====================
+72d9e8c | Liushuoyu-SE | yyyy-MM-dd HH:mm | fix: 补充 cryptography 依赖并在初始化脚本中自检
+8a5a2f2 | Liushuoyu-SE | yyyy-MM-dd HH:mm | docs: 添加仓库首页 README（结构、分工、快速开始与测试结论）
+1415f32 | Liushuoyu-SE | yyyy-MM-dd HH:mm | chore: 预留乙汇总的报告与答辩材料目录
+01ded36 | Liushuoyu-SE | yyyy-MM-dd HH:mm | docs(ai): 添加丙的 AI 使用记录表
+471c393 | Liushuoyu-SE | yyyy-MM-dd HH:mm | test(system): 丙的测试记录、21 张截图、Postman 集合、缺陷记录与部署文档
+a417ba0 | Liushuoyu-SE | yyyy-MM-dd HH:mm | test(server): 丙的 33 个 pytest 集成测试用例
+dd52458 | Liushuoyu-SE | yyyy-MM-dd HH:mm | feat(web): 丙的原生 HTML/CSS/JS 单页前端（三角色 18 个页面）
+7e4fa92 | Liushuoyu-SE | yyyy-MM-dd HH:mm | chore: 完善忽略规则，新增 Windows 一键初始化/启动脚本与运行教程
+a37d665 | ylzh14 | yyyy-MM-dd HH:mm | feat(backend): 实现认证、基础数据、选课与成绩接口
+a91810a | ylzh14 | yyyy-MM-dd HH:mm | feat(backend): 实现数据访问层与核心业务服务
+ee9e2b0 | ylzh14 | yyyy-MM-dd HH:mm | feat(backend): 搭建 FastAPI 分层架构与数据库配置
+d77d4ff | ylzh14 | yyyy-MM-dd HH:mm | docs(ai): 添加甲 AI 使用记录表
+b9a4b09 | ylzh14 | yyyy-MM-dd HH:mm | docs(db): 补充事务并发说明与数据库测试记录
+4ad7572 | ylzh14 | yyyy-MM-dd HH:mm | docs(db): 补充 ER 图、数据字典与关系模式说明
+89250ea | ylzh14 | yyyy-MM-dd HH:mm | feat(db): 添加初始数据、权限控制与备份恢复说明
+2eaafb0 | ylzh14 | yyyy-MM-dd HH:mm | feat(db): 添加索引、视图与触发器存储过程
+b0595b7 | ylzh14 | yyyy-MM-dd HH:mm | feat(db): 添加建库与建表约束脚本
+03b911b | ylzh14 | yyyy-MM-dd HH:mm | chore: 添加 Git 忽略规则
+
