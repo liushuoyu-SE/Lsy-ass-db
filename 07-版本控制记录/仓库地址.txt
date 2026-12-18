@@ -1,4 +1,4 @@
 仓库地址：https://github.com/liushuoyu-SE/Lsy-ass-db
 提交历史：https://github.com/liushuoyu-SE/Lsy-ass-db/commits/main
 
-截至 2026-12-18 核对：共 21 次提交，Liushuoyu-SE（丙）10 次、ylzh14（甲）10 次、Liuyuhao-hub123（乙·刘钰昊）1 次。
+截至 2026-12-18 核对（不含本次提交）：共 22 次提交，Liushuoyu-SE（丙）10 次、ylzh14（甲）10 次、Liuyuhao-hub123（乙·刘钰昊）2 次。
