@@ -31,6 +31,15 @@ function Invoke-SqlFile($dir, $file) {
 }
 
 Write-Host "=== 学生学业与选课管理系统 · 数据库初始化 ===" -ForegroundColor Green
+
+# 依赖自检：MySQL8 默认 caching_sha2_password，PyMySQL 必须有 cryptography
+& $PythonExe -c "import fastapi, pymysql, cryptography, httpx, pytest" 2>$null
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "[初始化] 检测到 Python 依赖不完整，正在按 requirements.txt 安装..." -ForegroundColor Yellow
+    & $PythonExe -m pip install -r (Join-Path $Src "requirements.txt") -i https://mirrors.aliyun.com/pypi/simple/ --trusted-host mirrors.aliyun.com
+    if ($LASTEXITCODE -ne 0) { throw "Python 依赖安装失败，请检查网络后重试。" }
+}
+
 $secure = Read-Host "请输入 MySQL root 密码（输入时不显示）" -AsSecureString
 $bstr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
 try {
